@@ -1,7 +1,6 @@
 # Ball Model Picker
 
-[![CI](https://github.com/zanwei/ball-model-picker/actions/workflows/ci.yml/badge.svg)](https://github.com/zanwei/ball-model-picker/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+https://github.com/user-attachments/assets/25e9015e-2113-40e2-92d3-c5badb78ac43
 
 A pinball-style reasoning effort picker implemented as a zero-dependency Web Component. A glowing ball moves through an elastic peg field, settles into one of six effort levels, and updates the read-only result meter only after landing.
 
