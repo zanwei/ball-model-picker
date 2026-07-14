@@ -267,14 +267,51 @@ button:focus-visible {
 .peg-board {
   position: absolute;
   inset: 0 0 39px;
+  z-index: 2;
   overflow: visible;
+}
+
+.flight-path {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms var(--ease-in);
+}
+
+.flight-path.visible {
+  opacity: 1;
+  transition-duration: 100ms;
+  transition-timing-function: var(--ease-out);
+}
+
+.flight-path path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.flight-path-glow {
+  stroke: rgba(124, 92, 220, .14);
+  stroke-width: 5;
+  filter: drop-shadow(0 0 3px rgba(155, 130, 242, .2));
+}
+
+.flight-path-core {
+  stroke: rgba(194, 180, 255, .42);
+  stroke-width: 1;
 }
 
 .drop-gate {
   position: absolute;
   left: 50%;
   top: -1px;
-  z-index: 2;
+  z-index: 3;
   width: 27px;
   height: 17px;
   pointer-events: none;
@@ -298,34 +335,88 @@ button:focus-visible {
 
 .peg {
   position: absolute;
+  z-index: 1;
+  isolation: isolate;
   width: 9px;
   height: 9px;
   border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, #5E615D, #4A4C49 74%, #3F413F);
   box-shadow: 0 1px 3px rgba(0,0,0,.35), inset 0 1px 1px rgba(255,255,255,.03);
   transform: translate(-50%, -50%);
+  transition: background 180ms var(--ease-out), box-shadow 180ms var(--ease-out);
+}
+
+.peg::before,
+.peg::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  border: 1px solid rgba(171, 148, 244, .72);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(.62);
+}
+
+.peg::before { inset: -6px; }
+.peg::after {
+  inset: -11px;
+  border-color: rgba(136, 111, 215, .42);
 }
 
 .peg.rebound {
-  animation: peg-rebound 180ms cubic-bezier(.22, 1.35, .36, 1) both;
+  animation: peg-rebound 180ms var(--ease-out) both;
+}
+
+.peg.rebound::before { animation: peg-halo-inner 280ms var(--ease-out) both; }
+.peg.rebound::after { animation: peg-halo-outer 280ms var(--ease-out) 20ms both; }
+
+@keyframes peg-halo-inner {
+  0% { opacity: .08; transform: scale(.58); }
+  38% { opacity: .78; transform: scale(1.08); }
+  100% { opacity: 0; transform: scale(1.18); }
+}
+
+@keyframes peg-halo-outer {
+  0% { opacity: 0; transform: scale(.48); }
+  42% { opacity: .42; transform: scale(1.06); }
+  100% { opacity: 0; transform: scale(1.14); }
 }
 
 @keyframes peg-rebound {
-  0% { transform: translate(-50%, -50%) scale(1); filter: brightness(1); }
+  0% {
+    transform: translate(-50%, -50%) scale(1);
+    filter: brightness(1);
+    background: radial-gradient(circle at 35% 30%, #5E615D, #4A4C49 74%, #3F413F);
+    box-shadow: 0 1px 3px rgba(0,0,0,.35), inset 0 1px 1px rgba(255,255,255,.03);
+  }
   28% {
     transform: translate(
       calc(-50% + var(--peg-kick-x, 0px)),
       calc(-50% + var(--peg-kick-y, 0px))
-    ) scale(.84);
+    ) scale(.95);
     filter: brightness(1.48);
+    background: radial-gradient(circle at 35% 30%, #C6B8F8, #9A83DF 58%, #6955A6 100%);
+    box-shadow: 0 0 5px rgba(218,208,255,.74), 0 0 9px rgba(155,130,242,.45);
   }
-  62% { transform: translate(-50%, -50%) scale(1.13); filter: brightness(1.18); }
-  100% { transform: translate(-50%, -50%) scale(1); filter: brightness(1); }
+  62% {
+    transform: translate(-50%, -50%) scale(1.05);
+    filter: brightness(1.18);
+    background: radial-gradient(circle at 35% 30%, #9380D0, #68579C 66%, #46404F 100%);
+    box-shadow: 0 0 3px rgba(155,130,242,.28);
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+    filter: brightness(1);
+    background: radial-gradient(circle at 35% 30%, #5E615D, #4A4C49 74%, #3F413F);
+    box-shadow: 0 1px 3px rgba(0,0,0,.35), inset 0 1px 1px rgba(255,255,255,.03);
+  }
 }
 
 .pockets {
   position: absolute;
   inset: auto 0 0;
+  z-index: 2;
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   height: 39px;
@@ -722,7 +813,8 @@ button:focus-visible {
 
 @media (prefers-reduced-motion: reduce) {
   .panel, .again, .close, .status, .stop-label, .stop-label::after, .fill, .thumb, .thumb::after, .trigger, .trigger-chevron, .trail { transition: none !important; }
-  .peg.rebound, .ball.impacting::before { animation: none !important; }
+  .flight-path { display: none !important; }
+  .peg.rebound, .peg.rebound::before, .peg.rebound::after, .ball.impacting::before { animation: none !important; }
   .impact.flash, .landing-burst.fire i, .landing-glow.fire { animation: none !important; opacity: 0 !important; }
 }
 `;
@@ -747,6 +839,10 @@ const template = `
 
       <div class="field-area" aria-hidden="true">
         <div class="peg-board"></div>
+        <svg class="flight-path" preserveAspectRatio="none" aria-hidden="true">
+          <path class="flight-path-glow"></path>
+          <path class="flight-path-core"></path>
+        </svg>
         <div class="pockets"></div>
         <span class="drop-gate"></span>
         <span class="trail"></span>
@@ -798,6 +894,9 @@ class BallModelPicker extends HTMLElement {
       close: shadow.querySelector('.close'),
       field: shadow.querySelector('.field-area'),
       pegBoard: shadow.querySelector('.peg-board'),
+      flightPath: shadow.querySelector('.flight-path'),
+      flightPathGlow: shadow.querySelector('.flight-path-glow'),
+      flightPathCore: shadow.querySelector('.flight-path-core'),
       pockets: shadow.querySelector('.pockets'),
       ball: shadow.querySelector('.ball'),
       trail: shadow.querySelector('.trail'),
@@ -954,10 +1053,12 @@ class BallModelPicker extends HTMLElement {
     const token = ++this.#animationToken;
     const motion = this.#createMotionState();
     const history = [];
+    const trace = [];
     let lastFrame = null;
     this.#els.ball.classList.remove('landing');
     this.#els.ball.style.transition = 'none';
     this.#els.trail.style.opacity = '0';
+    this.#prepareFlightPath(motion);
     this.#moveBall(this.#toPercentX(motion, motion.x), this.#toPercentY(motion, motion.y), 1);
 
     const frame = (now) => {
@@ -970,7 +1071,10 @@ class BallModelPicker extends HTMLElement {
 
       while (motion.accumulator >= motion.fixedStep && !landed) {
         const events = stepPinball(motion, motion.fixedStep);
-        events.impacts.forEach((impact) => this.#showPegImpact(motion, impact));
+        events.impacts.forEach((impact) => {
+          this.#appendTracePoint(trace, impact.x, impact.y, now, .5);
+          this.#showPegImpact(motion, impact);
+        });
         landed = events.landed;
         motion.accumulator -= motion.fixedStep;
       }
@@ -978,6 +1082,7 @@ class BallModelPicker extends HTMLElement {
       const x = this.#toPercentX(motion, motion.x);
       const y = this.#toPercentY(motion, motion.y);
       this.#moveBall(x, y, 1);
+      this.#updateFlightPath(trace, motion.x, motion.y, now);
       history.push({ time: now, x, y });
       const ghostTime = now - 72;
       while (history.length > 2 && history[1].time <= ghostTime) history.shift();
@@ -1055,6 +1160,35 @@ class BallModelPicker extends HTMLElement {
     return y / motion.height * 100;
   }
 
+  #prepareFlightPath(motion) {
+    const { flightPath, flightPathGlow, flightPathCore } = this.#els;
+    flightPath.setAttribute('viewBox', `0 0 ${motion.width} ${motion.height}`);
+    flightPathGlow.setAttribute('d', '');
+    flightPathCore.setAttribute('d', '');
+    flightPath.classList.add('visible');
+  }
+
+  #appendTracePoint(trace, x, y, time, minimumDistance = 1.35) {
+    const last = trace.at(-1);
+    if (!last || Math.hypot(x - last.x, y - last.y) >= minimumDistance) {
+      trace.push({ x, y, time });
+    }
+  }
+
+  #updateFlightPath(trace, x, y, now) {
+    this.#appendTracePoint(trace, x, y, now);
+    const cutoff = now - 90;
+    while (trace.length > 2 && trace[1].time < cutoff) trace.shift();
+    const points = trace.at(-1)?.x === x && trace.at(-1)?.y === y
+      ? trace
+      : [...trace, { x, y, time: now }];
+    const d = points.map((point, index) =>
+      `${index === 0 ? 'M' : 'L'}${point.x.toFixed(1)} ${point.y.toFixed(1)}`
+    ).join(' ');
+    this.#els.flightPathGlow.setAttribute('d', d);
+    this.#els.flightPathCore.setAttribute('d', d);
+  }
+
   #finishDrop(target, token) {
     if (token !== this.#animationToken) return;
     const x = STOP_POSITIONS[target];
@@ -1066,6 +1200,9 @@ class BallModelPicker extends HTMLElement {
     this.#els.ball.classList.remove('impacting');
     this.#els.ball.classList.add('landing');
     this.#els.trail.style.opacity = '0';
+    this.#els.flightPath.classList.remove('visible');
+    this.#els.flightPathGlow.setAttribute('d', '');
+    this.#els.flightPathCore.setAttribute('d', '');
     this.#els.landingGlow.style.setProperty('--burst-x', `${x}%`);
     this.#els.landingGlow.classList.remove('fire');
     void this.#els.landingGlow.offsetWidth;
@@ -1080,6 +1217,7 @@ class BallModelPicker extends HTMLElement {
       this.#els.ball.classList.remove('landing');
       this.#els.landingGlow.classList.remove('fire');
       this.#els.landingBurst.classList.remove('fire');
+      this.#els.pegBoard.querySelectorAll('.peg.rebound').forEach((peg) => peg.classList.remove('rebound'));
       this.#els.ball.style.transition = '';
       this.#landingTimer = 0;
     }, 520);
@@ -1114,6 +1252,9 @@ class BallModelPicker extends HTMLElement {
     this.#raf = 0;
     this.#landingTimer = 0;
     this.#els.trail.style.opacity = '0';
+    this.#els.flightPath.classList.remove('visible');
+    this.#els.flightPathGlow.setAttribute('d', '');
+    this.#els.flightPathCore.setAttribute('d', '');
     this.#els.ball.classList.remove('landing', 'impacting');
     this.#els.pegBoard.querySelectorAll('.peg.rebound').forEach((peg) => peg.classList.remove('rebound'));
     this.#els.landingGlow.classList.remove('fire');

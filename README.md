@@ -14,6 +14,7 @@ The original concept and visual design belong to their respective creator(s). Th
 
 - Fixed-step gravity simulation at 240 Hz.
 - Elastic circle collisions across 27 pegs.
+- Contact-synchronous lavender peg halos and an SVG trail of the real ball trajectory.
 - Preserved tangential momentum, repeat contacts, and side-wall rebounds.
 - Six read-only result levels: Auto, Light, Medium, High, Extra High, and Ultra.
 - Responsive layout with a `prefers-reduced-motion` fallback.
