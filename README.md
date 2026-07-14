@@ -4,8 +4,6 @@ https://github.com/user-attachments/assets/25e9015e-2113-40e2-92d3-c5badb78ac43
 
 A pinball-style reasoning effort picker implemented as a zero-dependency Web Component. A glowing ball moves through an elastic peg field, settles into one of six effort levels, and updates the read-only result meter only after landing.
 
-![Ball Model Picker preview](./assets/preview.png)
-
 ## Origin and attribution
 
 This project recreates the interface shown in [this original X post](https://x.com/filicroval/status/2076405207710232610?s=20) as an independently implemented Web Component.
